@@ -574,6 +574,7 @@
       renderPreview();
       renderQRCode();
       updateHistoryCount();
+      fetchMasterFromSpreadsheet(false);
     });
 
     // Navigasi Tab Utama
@@ -776,6 +777,7 @@
       applyMasterToReport(false);
       resetMasterForm();
       renderMasterTable();
+      syncMasterToSpreadsheet(true);
     }
 
     function editMasterItem(id) {
@@ -797,58 +799,18 @@
       populateEkskulSelect();
       renderMasterTable();
       showToast('Master ekstrakurikuler dihapus.', 'info');
+      syncMasterToSpreadsheet(true);
     }
-
-    function resetMasterForm() {
-      document.getElementById('masterEditId').value = '';
-      document.getElementById('masterNameInput').value = '';
-      document.getElementById('masterFormTitle').textContent = 'Tambah Jenis Ekstrakurikuler';
-      state.masterDraft = {
-        pembina: [{ nama: '', nip: '' }],
-        pelatih: [{ nama: '', nip: '' }]
-      };
-      renderMasterForm();
-    }
-
-    function renderMasterTable() {
-      const q = (document.getElementById('masterSearchInput')?.value || '').toLowerCase().trim();
-      const container = document.getElementById('masterTableContainer');
-      document.getElementById('masterCount').textContent = state.master.length;
-
-      const filtered = state.master.filter(item =>
-        item.nama.toLowerCase().includes(q) ||
-        item.pembina.some(p => p.nama.toLowerCase().includes(q)) ||
-        item.pelatih.some(p => p.nama.toLowerCase().includes(q))
-      );
-
-      if (!filtered.length) {
-        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Tidak ada data master yang cocok.</p>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(item => `
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div class="space-y-1.5 text-xs">
-            <p class="text-sm font-bold text-slate-900">${escapeHtml(item.nama)}</p>
-            <p class="text-slate-700"><span class="font-semibold text-brand-800">Pembina (${item.pembina.length}):</span> ${item.pembina.map(p => escapeHtml(p.nama || '-')).join(', ')}</p>
-            <p class="text-slate-700"><span class="font-semibold text-emerald-700">Pelatih (${item.pelatih.length}):</span> ${item.pelatih.map(p => escapeHtml(p.nama || '-')).join(', ')}</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="editMasterItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100">Edit</button>
-            <button type="button" onclick="deleteMasterItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">Hapus</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    async function syncMasterToSpreadsheet() {
+    async function syncMasterToSpreadsheet(silent = false) {
       if (state.isSyncingMaster) return;
       const url = state.backend.gasUrl || PERMANENT_GAS_URL;
       const btn = document.getElementById('btnSyncMaster');
       try {
         state.isSyncingMaster = true;
         if (btn) btn.disabled = true;
-        showToast('Menyinkronkan Master Ekstrakurikuler ke Spreadsheet...', 'info');
+        if (!silent) {
+          showToast('Menyinkronkan Master Ekstrakurikuler ke Spreadsheet...', 'info');
+        }
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -864,7 +826,12 @@
           state.backend.lastSync = new Date().toLocaleString('id-ID');
           localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(state.backend));
           updateBackendUI();
-          showToast(`Master tersinkron (${data.syncedCount || state.master.length} jenis).`, 'success');
+          showToast(
+            silent
+              ? 'Master otomatis tersimpan ke Spreadsheet.'
+              : `Master tersinkron (${data.syncedCount || state.master.length} jenis).`,
+            'success'
+          );
         } else {
           throw new Error(data.message || 'Gagal sinkronisasi');
         }
@@ -873,6 +840,73 @@
       } finally {
         state.isSyncingMaster = false;
         if (btn) btn.disabled = false;
+      }
+    }
+
+    function parsePeopleText(rawText) {
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+      if (!lines.length || (lines.length === 1 && lines[0] === '-')) {
+        return [{ nama: '', nip: '' }];
+      }
+
+      return lines.map(line => {
+        const cleaned = line.replace(/^\d+\.\s*/, '').trim();
+        const match = cleaned.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        if (match) {
+          return { nama: match[1].trim(), nip: match[2].trim() };
+        }
+        return { nama: cleaned, nip: '' };
+      });
+    }
+
+    async function fetchMasterFromSpreadsheet(showNotice = false) {
+      const url = state.backend.gasUrl || PERMANENT_GAS_URL;
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=get_master&_t=${Date.now()}`, {
+          method: 'GET'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.status !== 'success' || !Array.isArray(data.master)) {
+          throw new Error(data.message || 'Format data Master tidak valid');
+        }
+
+        if (!data.master.length) {
+          if (showNotice) showToast('Sheet Master di Spreadsheet masih kosong.', 'info');
+          return;
+        }
+
+        const currentEkskul = getEkskulName();
+        state.master = data.master.map((item, idx) => ({
+          id: String(item.id || `m-sheet-${idx + 1}`),
+          nama: String(item.nama || '').trim(),
+          pembina: Array.isArray(item.pembina) && item.pembina.length
+            ? item.pembina
+            : parsePeopleText(item.pembinaText || ''),
+          pelatih: Array.isArray(item.pelatih) && item.pelatih.length
+            ? item.pelatih
+            : parsePeopleText(item.pelatihText || '')
+        })).filter(item => item.nama);
+
+        saveMasterData();
+        populateEkskulSelect(currentEkskul);
+        applyMasterToReport(false);
+        renderMasterTable();
+        state.backend.lastSync = new Date().toLocaleString('id-ID');
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(state.backend));
+        updateBackendUI();
+        if (showNotice) {
+          showToast(`Master dimuat dari Spreadsheet (${state.master.length} jenis).`, 'success');
+        }
+      } catch (err) {
+        if (showNotice) {
+          showToast(`Gagal memuat Master dari Spreadsheet: ${err.message}`, 'error');
+        }
       }
     }
 
