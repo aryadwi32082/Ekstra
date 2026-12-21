@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Laporan Ekstrakurikuler — UPT SMP Negeri 1 Gandusari</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- QRCode.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* Ukuran kertas pratinjau */
+    .paper-a4 {
+      width: 210mm;
+      min-height: 297mm;
+    }
+    .paper-f4 {
+      width: 215mm;
+      min-height: 330mm;
+    }
+
+    /* Responsif di layar kecil */
+    .paper-wrapper {
+      overflow-x: auto;
+      padding-bottom: 1rem;
+    }
+    @media (max-width: 860px) {
+      .paper-scale {
+        transform: scale(0.45);
+        transform-origin: top left;
+        width: 222%;
+      }
+    }
+    @media (min-width: 861px) and (max-width: 1180px) {
+      .paper-scale {
+        transform: scale(0.72);
+        transform-origin: top left;
+      }
+    }
+
+    /* Canvas tanda tangan */
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Aturan cetak resmi */
+    @media print {
+      @page {
+        margin: 8mm 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only-container {
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      .paper-wrapper {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+      .paper-scale {
+        transform: none !important;
+        width: 100% !important;
+      }
+      .paper-sheet {
+        width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 4mm 6mm !important;
+        margin: 0 !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      .paper-sheet table td {
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+        font-size: 10.5pt !important;
+        line-height: 1.25 !important;
+      }
+      .paper-sheet #prevPhotoGrid img {
+        height: 30mm !important;
+      }
+      .paper-sheet .doc-qr-box {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .paper-sheet .sig-space {
+        height: 12mm !important;
+      }
+      .avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+  <!-- Toast / Message Box -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 no-print"></div>
+
+  <!-- Top Navbar -->
+  <header class="bg-brand-900 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center font-bold text-lg tracking-tight">
+          G1
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">Generator Laporan Ekstrakurikuler</h1>
+          <p class="text-xs text-blue-200">UPT SMP NEGERI 1 GANDUSARI • Spreadsheet &amp; Drive</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openModal('historyModal')" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white/10 hover:bg-white/20 transition flex items-center gap-1.5">
+          <span>🗂️</span> Riwayat (<span id="historyCount">0</span>)
+        </button>
+        <button type="button" id="btnSaveDrive" onclick="saveToDriveOrLocal()" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition flex items-center gap-1.5 shadow-sm">
+          <span>☁️</span> Simpan ke Drive
+        </button>
+        <button type="button" onclick="printReport()" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 transition flex items-center gap-1.5 shadow-sm">
+          <span>🖨️</span> Cetak / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigasi Tab Utama (NO PRINT) -->
+  <nav class="bg-white border-b border-slate-200 sticky top-[68px] z-20 no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-2 overflow-x-auto">
+      <button type="button" id="tabBtnReport" onclick="switchMainTab('report')" class="px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-brand-700 text-brand-700 whitespace-nowrap transition">
+        1. Form &amp; Pratinjau Laporan
+      </button>
+      <button type="button" id="tabBtnMaster" onclick="switchMainTab('master')" class="px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        2. Master Ekstrakurikuler
+      </button>
+    </div>
+  </nav>
+
+  <!-- TAB 1: FORM & PRATINJAU LAPORAN -->
+  <main id="tabReport" class="max-w-7xl mx-auto px-3 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 print-only-container">
+
+    <!-- LEFT: FORMULIR INPUT (NO PRINT) -->
+    <section class="lg:col-span-5 space-y-5 no-print">
+
+      <!-- Notifikasi Koneksi Permanen Spreadsheet & Drive -->
+      <div id="backendStatusBar" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 shadow-sm flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 text-sm font-bold">
+          ✓
+        </div>
+        <div class="text-xs text-emerald-950">
+          <p class="font-bold">Terhubung dengan Google Spreadsheet &amp; Folder Google Drive</p>
+          <p id="lastSyncText" class="text-emerald-800 mt-0.5">Koneksi backend permanen aktif. Belum ada pengiriman laporan pada sesi ini.</p>
+        </div>
+      </div>
+
+      <!-- 1. Identitas Kegiatan -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="font-bold text-slate-900 text-sm sm:text-base">1. Identitas Kegiatan</h2>
+          <button type="button" onclick="resetForm()" class="text-xs text-rose-600 hover:underline font-medium">Reset Form</button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Jenis Ekstrakurikuler</label>
+            <button type="button" onclick="switchMainTab('master')" class="text-[11px] font-semibold text-brand-700 hover:underline">
+              Kelola Master →
+            </button>
+          </div>
+          <select id="ekskulSelect" onchange="handleEkskulChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none"></select>
+          <input id="ekskulCustom" type="text" placeholder="Ketik nama ekstrakurikuler..." oninput="renderPreview()" class="mt-2 hidden w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal</label>
+            <input id="tanggalInput" type="date" onchange="syncDayFromDate(); renderPreview();" class="w-full rounded-xl border-slate-300 border px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hari (Otomatis / Manual)</label>
+            <select id="hariInput" onchange="renderPreview()" class="w-full rounded-xl border-slate-300 border px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-600 outline-none">
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jum'at">Jum'at</option>
+              <option value="Sabtu">Sabtu</option>
+              <option value="Minggu">Minggu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tempat</label>
+            <input id="tempatInput" type="text" value="Gandusari" readonly class="w-full rounded-xl border-slate-200 bg-slate-50 border px-3 py-2.5 text-sm text-slate-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Peserta (Opsional)</label>
+            <input id="pesertaInput" type="text" placeholder="Contoh: 32 siswa" oninput="renderPreview()" class="w-full rounded-xl border-slate-300 border px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Pembina & Pelatih (Dinamis > 1) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base">2. Pembina &amp; Pelatih</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Otomatis terisi dari Master Ekstrakurikuler, tetap bisa ditambah/diubah.</p>
+          </div>
+          <button type="button" onclick="applyMasterToReport(true)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            Muat Ulang Master
+          </button>
+        </div>
+
+        <!-- Pelatih -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-emerald-700">Pelatih</label>
+            <button type="button" onclick="addPerson('pelatih')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">
+              + Tambah Pelatih
+            </button>
+          </div>
+          <div id="pelatihList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Pembina -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-brand-800">Pembina</label>
+            <button type="button" onclick="addPerson('pembina')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 transition">
+              + Tambah Pembina
+            </button>
+          </div>
+          <div id="pembinaList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- 3. Uraian Kegiatan -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <h2 class="font-bold text-slate-900 text-sm sm:text-base border-b border-slate-100 pb-3">3. Uraian Kegiatan</h2>
+        <textarea id="uraianInput" rows="5" placeholder="Tuliskan ringkasan materi, jalannya latihan/kegiatan, capaian siswa, serta catatan kendala bila ada..." oninput="renderPreview()" class="w-full rounded-xl border-slate-300 border px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-600 outline-none"></textarea>
+      </div>
+
+      <!-- 4. Dokumentasi & QR Code Google Drive -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="font-bold text-slate-900 text-sm sm:text-base">4. Dokumentasi &amp; QR Code Drive</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Unggah foto dokumentasi dan sertakan link folder Google Drive publik untuk QR Code.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Unggah Foto Dokumentasi (Multi-upload)</label>
+          <input id="photoInput" type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer" />
+          <div id="photoPreviewGrid" class="grid grid-cols-3 gap-2 mt-3"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Link Folder Google Drive Foto (Publik)</label>
+          <input id="driveLinkInput" type="url" value="https://drive.google.com/drive/folders/1aT_qKoT5_w1xu2wtVtE2tNrqNQQyhcwT" placeholder="https://drive.google.com/drive/folders/..." oninput="renderQRCode(); renderPreview();" class="w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-brand-600 outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1">Akan otomatis diperbarui jika backend Apps Script mengembalikan URL folder baru saat disimpan.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT: PRATINJAU KERTAS CETAK -->
+    <section class="lg:col-span-7 space-y-4 print-only-container">
+
+      <!-- Toolbar Kertas -->
+      <div class="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-600">Ukuran Kertas:</span>
+          <button type="button" id="btnPaperA4" onclick="setPaperSize('A4')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-700 text-white transition">A4 (210×297mm)</button>
+          <button type="button" id="btnPaperF4" onclick="setPaperSize('F4')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">F4 (215×330mm)</button>
+        </div>
+        <span class="text-xs text-slate-500">Pratinjau langsung siap cetak</span>
+      </div>
+
+      <!-- Kertas Laporan (Tanpa Kop Surat) -->
+      <div class="paper-wrapper">
+        <div class="paper-scale">
+          <article id="reportPaper" class="paper-sheet paper-a4 bg-white border border-slate-300 shadow-lg p-8 sm:p-10 font-serif text-slate-900">
+
+            <!-- JUDUL DOKUMEN LANGSUNG (TANPA KOP SURAT) -->
+            <div class="border-b-2 border-slate-900 pb-2.5 mb-4 text-center">
+              <h2 class="text-base sm:text-lg font-bold uppercase tracking-wide">
+                LAPORAN KEGIATAN EKSTRAKULIKULER
+              </h2>
+              <p class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-800 mt-0.5">
+                UPT SMP NEGERI 1 GANDUSARI
+              </p>
+            </div>
+
+            <!-- TABEL RINCIAN -->
+            <table class="w-full border-collapse text-xs sm:text-sm mb-4">
+              <tbody>
+                <tr>
+                  <td class="border border-slate-800 px-3 py-2 font-semibold w-44 bg-slate-50">Jenis Ekstrakurikuler</td>
+                  <td id="prevEkskul" class="border border-slate-800 px-3 py-2 font-bold">Pramuka</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-800 px-3 py-2 font-semibold bg-slate-50">Hari / Tanggal</td>
+                  <td id="prevHariTanggal" class="border border-slate-800 px-3 py-2">-</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-800 px-3 py-2 font-semibold bg-slate-50">Tempat</td>
+                  <td id="prevTempat" class="border border-slate-800 px-3 py-2">Gandusari</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-800 px-3 py-2 font-semibold bg-slate-50">Jumlah Peserta</td>
+                  <td id="prevPeserta" class="border border-slate-800 px-3 py-2">-</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-800 px-3 py-2 font-semibold bg-slate-50 align-top">Pembina</td>
+                  <td id="prevPembina" class="border border-slate-800 px-3 py-2">-</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-800 px-3 py-2 font-semibold bg-slate-50 align-top">Pelatih</td>
+                  <td id="prevPelatih" class="border border-slate-800 px-3 py-2">-</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-800 px-3 py-2 font-semibold bg-slate-50 align-top">Uraian Kegiatan</td>
+                  <td id="prevUraian" class="border border-slate-800 px-3 py-2 whitespace-pre-line leading-relaxed min-h-[90px]">-</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- DOKUMENTASI & QR CODE -->
+            <div class="mb-4 avoid-break">
+              <h4 class="text-xs sm:text-sm font-bold uppercase mb-2 border-b border-slate-400 pb-1">
+                Dokumentasi Kegiatan
+              </h4>
+              <div class="grid grid-cols-12 gap-3.5 items-stretch">
+                <div class="col-span-8 sm:col-span-9 flex flex-col justify-center">
+                  <div id="prevPhotoGrid" class="grid grid-cols-2 gap-2.5">
+                    <div class="border border-dashed border-slate-400 rounded-md p-4 text-center text-xs text-slate-500 col-span-2">
+                      Belum ada foto dokumentasi diunggah.
+                    </div>
+                  </div>
+                </div>
+                <div class="col-span-4 sm:col-span-3 doc-qr-box border border-slate-800 rounded-md p-2.5 text-center bg-slate-50/70 flex flex-col items-center justify-between">
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-slate-900">QR Code Foto Drive</p>
+                  <div id="qrcodeContainer" class="flex justify-center items-center my-1.5 p-1 bg-white border border-slate-200 rounded"></div>
+                  <div class="w-full">
+                    <p id="prevDriveUrlText" class="text-[9px] text-slate-600 break-all leading-tight"></p>
+                    <p class="text-[9px] text-emerald-700 font-semibold mt-1">Scan akses publik</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PENGESAHAN MENGETAHUI (AREA TANDA TANGAN BASAH) -->
+            <div class="mt-5 avoid-break">
+              <div class="text-right text-xs sm:text-sm mb-2">
+                <span id="prevTempatTanggal">Gandusari, -</span>
+              </div>
+              <div id="prevSignatures" class="text-xs sm:text-sm"></div>
+            </div>
+
+          </article>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- TAB 2: MASTER EKSTRAKURIKULER -->
+  <section id="tabMaster" class="hidden max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-6 no-print">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Master Jenis Ekstrakurikuler, Pembina &amp; Pelatih</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Daftar ini otomatis mengisi form laporan saat jenis ekstrakurikuler dipilih. Setiap jenis bisa memiliki lebih dari 1 Pembina dan Pelatih.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnSyncMaster" onclick="syncMasterToSpreadsheet()" class="px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold">
+          Sinkron ke Spreadsheet
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Form Tambah / Edit Master -->
+      <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 id="masterFormTitle" class="font-bold text-slate-900 text-sm sm:text-base">Tambah Jenis Ekstrakurikuler</h3>
+          <button type="button" onclick="resetMasterForm()" class="text-xs text-slate-500 hover:text-slate-800">Batal / Baru</button>
+        </div>
+
+        <input type="hidden" id="masterEditId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Jenis Ekstrakurikuler</label>
+          <input id="masterNameInput" type="text" placeholder="Contoh: Pramuka, Paskibra, Futsal" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-600" />
+        </div>
+
+        <!-- Master Pembina -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-brand-800">Daftar Pembina</label>
+            <button type="button" onclick="addMasterPerson('pembina')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100">
+              + Tambah Pembina
+            </button>
+          </div>
+          <div id="masterPembinaList" class="space-y-2"></div>
+        </div>
+
+        <!-- Master Pelatih -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-emerald-700">Daftar Pelatih</label>
+            <button type="button" onclick="addMasterPerson('pelatih')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+              + Tambah Pelatih
+            </button>
+          </div>
+          <div id="masterPelatihList" class="space-y-2"></div>
+        </div>
+
+        <button type="button" onclick="saveMasterItem()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+          Simpan ke Master Ekstrakurikuler
+        </button>
+      </div>
+
+      <!-- Tabel Daftar Master -->
+      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">Daftar Master Tersimpan (<span id="masterCount">0</span>)</h3>
+          <input id="masterSearchInput" type="text" placeholder="Cari ekstrakurikuler..." oninput="renderMasterTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-brand-600" />
+        </div>
+        <div id="masterTableContainer" class="space-y-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: RIWAYAT LOKAL -->
+  <div id="historyModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">Riwayat Laporan Tersimpan (Lokal)</h3>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="clearHistory()" class="text-xs font-semibold text-rose-600 hover:underline">Bersihkan</button>
+          <button type="button" onclick="closeModal('historyModal')" class="text-slate-500 hover:text-slate-800 text-xl font-bold">&times;</button>
+        </div>
+      </div>
+      <div id="historyList" class="p-5 overflow-y-auto space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    const PERMANENT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxPgpxeqZYQWxGyy-nzSC_lJ3ib70Qb3M7RdP1qX6KtaIrgJcbeTXAbxEncxIj42FrM/exec';
+    const PERMANENT_FOLDER_ID = '1aT_qKoT5_w1xu2wtVtE2tNrqNQQyhcwT';
+    const PERMANENT_FOLDER_URL = `https://drive.google.com/drive/folders/${PERMANENT_FOLDER_ID}`;
+
+    // Default Master Ekstrakurikuler UPT SMPN 1 Gandusari
+    const DEFAULT_MASTER = [
+      {
+        id: 'm-pramuka',
+        nama: 'Pramuka',
+        pembina: [{ nama: 'Pembina Pramuka 1', nip: '' }, { nama: 'Pembina Pramuka 2', nip: '' }],
+        pelatih: [{ nama: 'Kak Pelatih Pramuka', nip: '' }]
+      },
+      {
+        id: 'm-pmr',
+        nama: 'PMR (Palang Merah Remaja)',
+        pembina: [{ nama: 'Pembina PMR', nip: '' }],
+        pelatih: [{ nama: 'Pelatih PMR', nip: '' }]
+      },
+      {
+        id: 'm-paskibra',
+        nama: 'Paskibra',
+        pembina: [{ nama: 'Pembina Paskibra', nip: '' }],
+        pelatih: [{ nama: 'Pelatih Paskibra', nip: '' }]
+      },
+      {
+        id: 'm-futsal',
+        nama: 'Futsal',
+        pembina: [{ nama: 'Pembina Futsal', nip: '' }],
+        pelatih: [{ nama: 'Pelatih Futsal', nip: '' }]
+      }
+    ];
+
+    function createId() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    // State aplikasi
+    const state = {
+      paperSize: 'A4',
+      master: [],
+      masterDraft: {
+        pembina: [{ nama: '', nip: '' }],
+        pelatih: [{ nama: '', nip: '' }]
+      },
+      pembina: [{ id: createId(), nama: '', nip: '' }],
+      pelatih: [{ id: createId(), nama: '', nip: '' }],
+      photos: [],
+      isSaving: false,
+      isSyncingMaster: false,
+      backend: {
+        gasUrl: PERMANENT_GAS_URL,
+        folderId: PERMANENT_FOLDER_ID,
+        sheetName: 'Laporan_Ekstrakurikuler',
+        masterSheetName: 'Master_Ekstrakurikuler',
+        lastSync: ''
+      }
+    };
+
+    const STORAGE_KEY_HISTORY = 'gandusari_ekskul_history_v1';
+    const STORAGE_KEY_CONFIG = 'gandusari_ekskul_config_v1';
+    const STORAGE_KEY_MASTER = 'gandusari_ekskul_master_v1';
+
+    // Inisialisasi saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('tanggalInput').value = today;
+      syncDayFromDate();
+
+      loadBackendConfig();
+      const driveInput = document.getElementById('driveLinkInput');
+      if (driveInput && !driveInput.value.trim()) {
+        driveInput.value = PERMANENT_FOLDER_URL;
+      }
+
+      loadMasterData();
+      populateEkskulSelect();
+      applyMasterToReport(false);
+      renderMasterForm();
+      renderMasterTable();
+      renderPeopleLists();
+      renderPreview();
+      renderQRCode();
+      updateHistoryCount();
+    });
+
+    // Navigasi Tab Utama
+    function switchMainTab(tab) {
+      const tabs = {
+        report: { section: 'tabReport', btn: 'tabBtnReport' },
+        master: { section: 'tabMaster', btn: 'tabBtnMaster' }
+      };
+
+      Object.entries(tabs).forEach(([key, cfg]) => {
+        const sec = document.getElementById(cfg.section);
+        const btn = document.getElementById(cfg.btn);
+        const active = key === tab;
+        sec.classList.toggle('hidden', !active);
+        btn.className = active
+          ? 'px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-brand-700 text-brand-700 whitespace-nowrap transition'
+          : 'px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition';
+      });
+    }
+
+    // Toast Notification
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      if (id === 'historyModal') renderHistoryList();
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add('hidden');
+    }
+
+    // Menutup modal saat klik di luar kotak dialog
+    document.addEventListener('click', (event) => {
+      const historyModal = document.getElementById('historyModal');
+      if (historyModal && !historyModal.classList.contains('hidden') && event.target === historyModal) {
+        closeModal('historyModal');
+      }
+    });
+
+    // Penyimpanan & Pemuatan Master Ekstrakurikuler
+    function loadMasterData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_MASTER);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            state.master = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal memuat master dari localStorage:', e);
+      }
+      state.master = JSON.parse(JSON.stringify(DEFAULT_MASTER));
+      saveMasterData();
+    }
+
+    function saveMasterData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MASTER, JSON.stringify(state.master));
+      } catch (e) {
+        showToast('Gagal menyimpan data Master ke penyimpanan lokal.', 'error');
+      }
+    }
+
+    function populateEkskulSelect(preferredName = '') {
+      const sel = document.getElementById('ekskulSelect');
+      if (!sel) return;
+      const current = preferredName || sel.value;
+      sel.innerHTML = '';
+
+      state.master.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.nama;
+        opt.textContent = item.nama;
+        sel.appendChild(opt);
+      });
+
+      const customOpt = document.createElement('option');
+      customOpt.value = '__custom__';
+      customOpt.textContent = 'Lainnya (Isi Manual)...';
+      sel.appendChild(customOpt);
+
+      if (current && Array.from(sel.options).some(o => o.value === current)) {
+        sel.value = current;
+      } else if (state.master.length) {
+        sel.value = state.master[0].nama;
+      } else {
+        sel.value = '__custom__';
+      }
+      document.getElementById('ekskulCustom').classList.toggle('hidden', sel.value !== '__custom__');
+    }
+
+    function applyMasterToReport(showNotice = false) {
+      const name = getEkskulName();
+      const found = state.master.find(m => m.nama.toLowerCase() === name.toLowerCase());
+      if (!found) {
+        if (showNotice) showToast('Jenis ekstrakurikuler belum ada di Master.', 'info');
+        return;
+      }
+      state.pembina = (found.pembina && found.pembina.length ? found.pembina : [{ nama: '', nip: '' }])
+        .map(p => ({ id: createId(), nama: p.nama || '', nip: p.nip || '' }));
+      state.pelatih = (found.pelatih && found.pelatih.length ? found.pelatih : [{ nama: '', nip: '' }])
+        .map(p => ({ id: createId(), nama: p.nama || '', nip: p.nip || '' }));
+
+      renderPeopleLists();
+      renderPreview();
+      if (showNotice) showToast(`Pembina & Pelatih dimuat dari Master: ${found.nama}`, 'success');
+    }
+
+    // Master Form CRUD
+    function addMasterPerson(role) {
+      state.masterDraft[role].push({ nama: '', nip: '' });
+      renderMasterForm();
+    }
+
+    function removeMasterPerson(role, idx) {
+      if (state.masterDraft[role].length <= 1) {
+        showToast(`Minimal harus ada 1 ${role} di Master.`, 'error');
+        return;
+      }
+      state.masterDraft[role].splice(idx, 1);
+      renderMasterForm();
+    }
+
+    function updateMasterDraftField(role, idx, field, value) {
+      if (state.masterDraft[role][idx]) {
+        state.masterDraft[role][idx][field] = value;
+      }
+    }
+
+    function renderMasterForm() {
+      ['pembina', 'pelatih'].forEach(role => {
+        const container = document.getElementById(`master${role.charAt(0).toUpperCase() + role.slice(1)}List`);
+        container.innerHTML = '';
+        state.masterDraft[role].forEach((person, idx) => {
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-700 capitalize">${role} #${idx + 1}</span>
+              <button type="button" onclick="removeMasterPerson('${role}', ${idx})" class="text-xs text-rose-600 hover:underline">Hapus</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" placeholder="Nama lengkap & gelar" value="${escapeHtml(person.nama)}" oninput="updateMasterDraftField('${role}', ${idx}, 'nama', this.value)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-brand-600" />
+              <input type="text" placeholder="NIP / Keterangan" value="${escapeHtml(person.nip)}" oninput="updateMasterDraftField('${role}', ${idx}, 'nip', this.value)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-brand-600" />
+            </div>
+          `;
+          container.appendChild(row);
+        });
+      });
+    }
+
+    function saveMasterItem() {
+      const nama = document.getElementById('masterNameInput').value.trim();
+      if (!nama) {
+        showToast('Nama jenis ekstrakurikuler wajib diisi.', 'error');
+        return;
+      }
+
+      const editId = document.getElementById('masterEditId').value;
+      const cleanPembina = state.masterDraft.pembina.filter(p => p.nama.trim() || p.nip.trim());
+      const cleanPelatih = state.masterDraft.pelatih.filter(p => p.nama.trim() || p.nip.trim());
+
+      const item = {
+        id: editId || ('m-' + createId()),
+        nama,
+        pembina: cleanPembina.length ? cleanPembina : [{ nama: '', nip: '' }],
+        pelatih: cleanPelatih.length ? cleanPelatih : [{ nama: '', nip: '' }]
+      };
+
+      if (editId) {
+        const idx = state.master.findIndex(m => m.id === editId);
+        if (idx !== -1) state.master[idx] = item;
+        showToast('Master ekstrakurikuler diperbarui.', 'success');
+      } else {
+        state.master.push(item);
+        showToast('Master ekstrakurikuler ditambahkan.', 'success');
+      }
+
+      saveMasterData();
+      populateEkskulSelect(nama);
+      applyMasterToReport(false);
+      resetMasterForm();
+      renderMasterTable();
+    }
+
+    function editMasterItem(id) {
+      const found = state.master.find(m => m.id === id);
+      if (!found) return;
+      document.getElementById('masterEditId').value = found.id;
+      document.getElementById('masterNameInput').value = found.nama;
+      document.getElementById('masterFormTitle').textContent = 'Edit Jenis Ekstrakurikuler';
+      state.masterDraft = {
+        pembina: JSON.parse(JSON.stringify(found.pembina.length ? found.pembina : [{ nama: '', nip: '' }])),
+        pelatih: JSON.parse(JSON.stringify(found.pelatih.length ? found.pelatih : [{ nama: '', nip: '' }]))
+      };
+      renderMasterForm();
+    }
+
+    function deleteMasterItem(id) {
+      state.master = state.master.filter(m => m.id !== id);
+      saveMasterData();
+      populateEkskulSelect();
+      renderMasterTable();
+      showToast('Master ekstrakurikuler dihapus.', 'info');
+    }
+
+    function resetMasterForm() {
+      document.getElementById('masterEditId').value = '';
+      document.getElementById('masterNameInput').value = '';
+      document.getElementById('masterFormTitle').textContent = 'Tambah Jenis Ekstrakurikuler';
+      state.masterDraft = {
+        pembina: [{ nama: '', nip: '' }],
+        pelatih: [{ nama: '', nip: '' }]
+      };
+      renderMasterForm();
+    }
+
+    function renderMasterTable() {
+      const q = (document.getElementById('masterSearchInput')?.value || '').toLowerCase().trim();
+      const container = document.getElementById('masterTableContainer');
+      document.getElementById('masterCount').textContent = state.master.length;
+
+      const filtered = state.master.filter(item =>
+        item.nama.toLowerCase().includes(q) ||
+        item.pembina.some(p => p.nama.toLowerCase().includes(q)) ||
+        item.pelatih.some(p => p.nama.toLowerCase().includes(q))
+      );
+
+      if (!filtered.length) {
+        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Tidak ada data master yang cocok.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div class="space-y-1.5 text-xs">
+            <p class="text-sm font-bold text-slate-900">${escapeHtml(item.nama)}</p>
+            <p class="text-slate-700"><span class="font-semibold text-brand-800">Pembina (${item.pembina.length}):</span> ${item.pembina.map(p => escapeHtml(p.nama || '-')).join(', ')}</p>
+            <p class="text-slate-700"><span class="font-semibold text-emerald-700">Pelatih (${item.pelatih.length}):</span> ${item.pelatih.map(p => escapeHtml(p.nama || '-')).join(', ')}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="editMasterItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100">Edit</button>
+            <button type="button" onclick="deleteMasterItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">Hapus</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function syncMasterToSpreadsheet() {
+      if (state.isSyncingMaster) return;
+      const url = state.backend.gasUrl || PERMANENT_GAS_URL;
+      const btn = document.getElementById('btnSyncMaster');
+      try {
+        state.isSyncingMaster = true;
+        if (btn) btn.disabled = true;
+        showToast('Menyinkronkan Master Ekstrakurikuler ke Spreadsheet...', 'info');
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sync_master',
+            master: state.master,
+            config: { masterSheetName: state.backend.masterSheetName }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          state.backend.lastSync = new Date().toLocaleString('id-ID');
+          localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(state.backend));
+          updateBackendUI();
+          showToast(`Master tersinkron (${data.syncedCount || state.master.length} jenis).`, 'success');
+        } else {
+          throw new Error(data.message || 'Gagal sinkronisasi');
+        }
+      } catch (err) {
+        showToast(`Gagal sinkron Master: ${err.message}`, 'error');
+      } finally {
+        state.isSyncingMaster = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // Sinkronisasi hari dari tanggal
+    function syncDayFromDate() {
+      const val = document.getElementById('tanggalInput').value;
+      if (!val) return;
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
+      const d = new Date(val + 'T00:00:00');
+      if (!isNaN(d.getTime())) {
+        document.getElementById('hariInput').value = days[d.getDay()];
+      }
+    }
+
+    function handleEkskulChange() {
+      const sel = document.getElementById('ekskulSelect');
+      const custom = document.getElementById('ekskulCustom');
+      const isCustom = sel.value === '__custom__';
+      custom.classList.toggle('hidden', !isCustom);
+      if (!isCustom) {
+        applyMasterToReport(false);
+      }
+      renderPreview();
+    }
+
+    function getEkskulName() {
+      const sel = document.getElementById('ekskulSelect');
+      if (sel.value === '__custom__') {
+        return document.getElementById('ekskulCustom').value.trim() || 'Ekstrakurikuler';
+      }
+      return sel.value;
+    }
+
+    // Tambah / hapus Pembina & Pelatih
+    function addPerson(role) {
+      state[role].push({ id: createId(), nama: '', nip: '' });
+      renderPeopleLists();
+      renderPreview();
+    }
+
+    function removePerson(role, id) {
+      if (state[role].length <= 1) {
+        showToast(`Minimal harus ada 1 ${role}.`, 'error');
+        return;
+      }
+      state[role] = state[role].filter(item => item.id !== id);
+      renderPeopleLists();
+      renderPreview();
+    }
+
+    function updatePersonField(role, id, field, value) {
+      const target = state[role].find(item => item.id === id);
+      if (target) {
+        target[field] = value;
+        renderPreview();
+      }
+    }
+
+    function renderPeopleLists() {
+      ['pelatih', 'pembina'].forEach(role => {
+        const container = document.getElementById(`${role}List`);
+        container.innerHTML = '';
+        state[role].forEach((person, idx) => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-700 capitalize">${role} #${idx + 1}</span>
+              <button type="button" onclick="removePerson('${role}', '${person.id}')" class="text-xs text-rose-600 hover:underline">Hapus</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" placeholder="Nama lengkap & gelar" value="${escapeHtml(person.nama)}" oninput="updatePersonField('${role}', '${person.id}', 'nama', this.value)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-brand-600" />
+              <input type="text" placeholder="NIP / Keterangan (opsional)" value="${escapeHtml(person.nip)}" oninput="updatePersonField('${role}', '${person.id}', 'nip', this.value)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-brand-600" />
+            </div>
+          `;
+          container.appendChild(row);
+        });
+      });
+    }
+
+    // Upload Foto Dokumentasi
+    function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      files.forEach(file => {
+        if (!file.type.startsWith('image/')) {
+          showToast(`File "${file.name}" bukan gambar.`, 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const spec = getPhotoTargetSpec();
+          const fitted = await resizePhotoToSpec(reader.result, file.type, spec);
+          state.photos.push({
+            id: createId(),
+            name: file.name,
+            type: fitted.type,
+            dataUrl: fitted.dataUrl
+          });
+          renderPhotoThumbnails();
+          renderPreview();
+        };
+        reader.onerror = () => {
+          showToast(`Gagal memuat foto "${file.name}".`, 'error');
+        };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = '';
+    }
+
+    function removePhoto(id) {
+      state.photos = state.photos.filter(p => p.id !== id);
+      renderPhotoThumbnails();
+      renderPreview();
+    }
+
+    function renderPhotoThumbnails() {
+      const grid = document.getElementById('photoPreviewGrid');
+      grid.innerHTML = '';
+      state.photos.forEach(photo => {
+        const div = document.createElement('div');
+        div.className = 'relative group rounded-lg overflow-hidden border border-slate-200 aspect-video bg-slate-100';
+        div.innerHTML = `
+          <img src="${photo.dataUrl}" alt="${escapeHtml(photo.name)}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removePhoto('${photo.id}')" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center opacity-90 hover:opacity-100">&times;</button>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    // QR Code
+    function renderQRCode() {
+      const url = document.getElementById('driveLinkInput').value.trim() || PERMANENT_FOLDER_URL;
+      const container = document.getElementById('qrcodeContainer');
+      container.innerHTML = '';
+      try {
+        new QRCode(container, {
+          text: url,
+          width: 88,
+          height: 88,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        container.textContent = 'QR Error';
+      }
+      document.getElementById('prevDriveUrlText').textContent = url;
+    }
+
+    // Ukuran Kertas
+    async function setPaperSize(size) {
+      state.paperSize = size;
+      const paper = document.getElementById('reportPaper');
+      paper.classList.remove('paper-a4', 'paper-f4');
+      paper.classList.add(size === 'F4' ? 'paper-f4' : 'paper-a4');
+
+      const btnA4 = document.getElementById('btnPaperA4');
+      const btnF4 = document.getElementById('btnPaperF4');
+      if (size === 'A4') {
+        btnA4.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-700 text-white transition';
+        btnF4.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      } else {
+        btnF4.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-700 text-white transition';
+        btnA4.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      }
+
+      if (state.photos.length) {
+        const spec = getPhotoTargetSpec();
+        const refitted = await Promise.all(
+          state.photos.map(async (photo) => {
+            const fitted = await resizePhotoToSpec(photo.dataUrl, photo.type || 'image/jpeg', spec);
+            return { ...photo, type: fitted.type, dataUrl: fitted.dataUrl };
+          })
+        );
+        state.photos = refitted;
+        renderPhotoThumbnails();
+        renderPreview();
+      }
+    }
+
+    // Render Pratinjau Laporan
+    function renderPreview() {
+      const ekskul = getEkskulName();
+      const hari = document.getElementById('hariInput').value;
+      const tanggalRaw = document.getElementById('tanggalInput').value;
+      const tanggalFormatted = formatDateIndo(tanggalRaw);
+      const tempat = document.getElementById('tempatInput').value || 'Gandusari';
+      const peserta = document.getElementById('pesertaInput').value.trim() || '-';
+      const uraian = document.getElementById('uraianInput').value.trim() || '-';
+
+      document.getElementById('prevEkskul').textContent = ekskul;
+      document.getElementById('prevHariTanggal').textContent = `${hari}, ${tanggalFormatted}`;
+      document.getElementById('prevTempat').textContent = tempat;
+      document.getElementById('prevPeserta').textContent = peserta;
+      document.getElementById('prevUraian').textContent = uraian;
+      document.getElementById('prevTempatTanggal').textContent = `${tempat}, ${tanggalFormatted}`;
+
+      const formatPeople = (arr) => arr
+        .map((p, i) => `${i + 1}. ${p.nama || '(Belum diisi)'}${p.nip ? ` — ${p.nip}` : ''}`)
+        .join('<br/>');
+
+      document.getElementById('prevPembina').innerHTML = formatPeople(state.pembina);
+      document.getElementById('prevPelatih').innerHTML = formatPeople(state.pelatih);
+
+      // Galeri Foto Dokumentasi di Kertas Pratinjau
+      const prevPhotoGrid = document.getElementById('prevPhotoGrid');
+      if (prevPhotoGrid) {
+        if (!state.photos.length) {
+          prevPhotoGrid.className = 'grid grid-cols-1';
+          prevPhotoGrid.innerHTML = `
+            <div class="border border-dashed border-slate-400 rounded-md p-5 text-center text-xs text-slate-500">
+              Belum ada foto dokumentasi diunggah.
+            </div>
+          `;
+        } else {
+          const isSingle = state.photos.length === 1;
+          prevPhotoGrid.className = isSingle ? 'grid grid-cols-1' : 'grid grid-cols-2 gap-2.5';
+          prevPhotoGrid.innerHTML = state.photos.map(photo => `
+            <div class="border border-slate-300 rounded-md overflow-hidden bg-slate-50 flex items-center justify-center">
+              <img src="${photo.dataUrl}" alt="Dokumentasi kegiatan" class="w-full ${isSingle ? 'h-52' : 'h-45'} object-cover block" />
+            </div>
+          `).join('');
+        }
+      }
+
+      // Kolom Tanda Tangan Basah: baris "Mengetahui" sendiri, lalu Pembina (kiri) & Pelatih (kanan) sejajar
+      const sigContainer = document.getElementById('prevSignatures');
+
+      const buildSignatureItems = (peopleList) => {
+        const list = Array.isArray(peopleList) && peopleList.length
+          ? peopleList
+          : [{ nama: '', nip: '' }];
+
+        return list.map((person, idx) => `
+          <div class="flex flex-col items-center ${idx > 0 ? 'mt-4' : ''}">
+            <div class="sig-space h-16 flex items-end justify-center w-full my-0.5"></div>
+            <p class="font-bold underline underline-offset-4">${escapeHtml(person.nama || '____________________')}</p>
+            ${person.nip ? `<p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(person.nip)}</p>` : ''}
+          </div>
+        `).join('');
+      };
+
+      const pembinaItemsHtml = buildSignatureItems(state.pembina);
+      const pelatihItemsHtml = buildSignatureItems(state.pelatih);
+
+      sigContainer.innerHTML = `
+        <div class="w-full text-center font-serif text-xs sm:text-sm font-semibold mb-2">Mengetahui</div>
+        <div class="grid grid-cols-2 text-center items-start" style="grid-template-columns: 1fr 1fr; gap: 32px;">
+          <div class="flex flex-col items-center">
+            <div class="font-serif text-xs sm:text-sm font-semibold mb-2">Pembina</div>
+            <div class="w-full">${pembinaItemsHtml}</div>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="font-serif text-xs sm:text-sm font-semibold mb-2">Pelatih</div>
+            <div class="w-full">${pelatihItemsHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Backend Config
+    function loadBackendConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.backend = {
+            ...state.backend,
+            ...parsed,
+            gasUrl: PERMANENT_GAS_URL,
+            folderId: PERMANENT_FOLDER_ID
+          };
+        } else {
+          state.backend.gasUrl = PERMANENT_GAS_URL;
+          state.backend.folderId = PERMANENT_FOLDER_ID;
+        }
+      } catch (e) {
+        state.backend.gasUrl = PERMANENT_GAS_URL;
+        state.backend.folderId = PERMANENT_FOLDER_ID;
+      }
+      updateBackendUI();
+    }
+
+    function updateBackendUI() {
+      const lastSync = document.getElementById('lastSyncText');
+      if (!lastSync) return;
+      lastSync.textContent = state.backend.lastSync
+        ? `Koneksi backend permanen aktif • Sinkron terakhir: ${state.backend.lastSync}`
+        : 'Koneksi backend permanen aktif ke Spreadsheet & Folder Google Drive.';
+    }
+
+    // Simpan ke Drive / Lokal
+    async function saveToDriveOrLocal() {
+      if (state.isSaving) return;
+      const btn = document.getElementById('btnSaveDrive');
+
+      const payload = {
+        id: createId(),
+        savedAt: new Date().toISOString(),
+        paperSize: state.paperSize,
+        ekstrakurikuler: getEkskulName(),
+        hari: document.getElementById('hariInput').value,
+        tanggal: document.getElementById('tanggalInput').value,
+        tempat: document.getElementById('tempatInput').value,
+        peserta: document.getElementById('pesertaInput').value,
+        pembina: state.pembina,
+        pelatih: state.pelatih,
+        uraian: document.getElementById('uraianInput').value,
+        driveLink: document.getElementById('driveLinkInput').value,
+        photos: state.photos,
+        config: {
+          folderId: state.backend.folderId,
+          sheetName: state.backend.sheetName,
+          masterSheetName: state.backend.masterSheetName
+        }
+      };
+
+      // Simpan arsip lokal
+      saveHistoryItem(payload);
+
+      try {
+        state.isSaving = true;
+        if (btn) btn.disabled = true;
+        showToast('Mengirim laporan & foto ke Google Spreadsheet & Drive...', 'info');
+        const res = await fetch(state.backend.gasUrl || PERMANENT_GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          if (data.folderUrl) {
+            document.getElementById('driveLinkInput').value = data.folderUrl;
+            renderQRCode();
+            renderPreview();
+          }
+          state.backend.lastSync = new Date().toLocaleString('id-ID');
+          localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(state.backend));
+          updateBackendUI();
+          showToast('Terhubung dengan Google Spreadsheet & Folder Google Drive. Laporan tersimpan!', 'success');
+          return;
+        }
+        throw new Error(data.message || 'Gagal merespons dari backend');
+      } catch (err) {
+        showToast(`Gagal kirim ke backend (${err.message}). Tersimpan di riwayat lokal.`, 'error');
+      } finally {
+        state.isSaving = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function saveHistoryItem(payload) {
+      const list = getHistoryList();
+      const lightItem = { ...payload, photosCount: payload.photos.length, photos: [] };
+      list.unshift(lightItem);
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list.slice(0, 30)));
+      updateHistoryCount();
+    }
+
+    function getHistoryList() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function updateHistoryCount() {
+      document.getElementById('historyCount').textContent = getHistoryList().length;
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(STORAGE_KEY_HISTORY);
+      updateHistoryCount();
+      renderHistoryList();
+      showToast('Riwayat laporan lokal dibersihkan.', 'info');
+    }
+
+    function buildHistoryHtml(list) {
+      if (!list.length) {
+        return `<p class="text-slate-500 text-center py-6">Belum ada riwayat laporan tersimpan.</p>`;
+      }
+      return list.map(item => `
+        <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-slate-900">${escapeHtml(item.ekstrakurikuler)}</p>
+            <p class="text-xs text-slate-500">${escapeHtml(item.hari)}, ${escapeHtml(formatDateIndo(item.tanggal))} • ${item.photosCount || 0} foto</p>
+          </div>
+          <button type="button" onclick="loadHistoryItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100">
+            Muat
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderHistoryList() {
+      document.getElementById('historyList').innerHTML = buildHistoryHtml(getHistoryList());
+    }
+
+    async function loadHistoryItem(id) {
+      const item = getHistoryList().find(x => x.id === id);
+      if (!item) return;
+      populateEkskulSelect(item.ekstrakurikuler);
+      const sel = document.getElementById('ekskulSelect');
+      if (sel.value === '__custom__') {
+        const custom = document.getElementById('ekskulCustom');
+        custom.value = item.ekstrakurikuler;
+        custom.classList.remove('hidden');
+      }
+      document.getElementById('tanggalInput').value = item.tanggal || '';
+      document.getElementById('hariInput').value = item.hari || 'Senin';
+      document.getElementById('pesertaInput').value = item.peserta || '';
+      document.getElementById('uraianInput').value = item.uraian || '';
+      document.getElementById('driveLinkInput').value = item.driveLink || PERMANENT_FOLDER_URL;
+      state.pembina = item.pembina?.length
+        ? item.pembina.map(p => ({ id: p.id || createId(), nama: p.nama || '', nip: p.nip || '' }))
+        : [{ id: createId(), nama: '', nip: '' }];
+      state.pelatih = item.pelatih?.length
+        ? item.pelatih.map(p => ({ id: p.id || createId(), nama: p.nama || '', nip: p.nip || '' }))
+        : [{ id: createId(), nama: '', nip: '' }];
+      state.photos = [];
+      renderPhotoThumbnails();
+      await setPaperSize(item.paperSize || 'A4');
+
+      renderPeopleLists();
+      renderQRCode();
+      renderPreview();
+      closeModal('historyModal');
+      switchMainTab('report');
+      showToast('Riwayat laporan dimuat ke formulir.', 'success');
+    }
+
+    function resetForm() {
+      state.photos = [];
+      document.getElementById('uraianInput').value = '';
+      document.getElementById('pesertaInput').value = '';
+      document.getElementById('photoInput').value = '';
+      document.getElementById('driveLinkInput').value = PERMANENT_FOLDER_URL;
+      applyMasterToReport(false);
+      renderPhotoThumbnails();
+      renderPeopleLists();
+      renderQRCode();
+      renderPreview();
+      showToast('Formulir telah direset.', 'info');
+    }
+
+    function printReport() {
+      const paper = document.getElementById('reportPaper');
+      const scaleWrapper = paper?.parentElement;
+      const printableHeightMm = state.paperSize === 'F4' ? 310 : 277;
+      const pxPerMm = 96 / 25.4;
+      const targetHeightPx = printableHeightMm * pxPerMm;
+
+      if (paper && scaleWrapper) {
+        paper.style.zoom = '';
+        scaleWrapper.style.transform = '';
+        const contentHeight = paper.scrollHeight;
+        if (contentHeight > targetHeightPx) {
+          const ratio = Math.max(0.55, Number((targetHeightPx / contentHeight).toFixed(3)));
+          paper.style.zoom = String(ratio);
+        }
+      }
+
+      const cleanup = () => {
+        if (paper) {
+          paper.style.zoom = '';
+        }
+        if (scaleWrapper) {
+          scaleWrapper.style.transform = '';
+        }
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+
+      window.print();
+      setTimeout(cleanup, 1200);
+    }
+
+    // Upload Foto Dokumentasi (otomatis disesuaikan dengan pengaturan ukuran kertas & slot cetak)
+    function getPhotoTargetSpec() {
+      const isF4 = state.paperSize === 'F4';
+      const photoCount = Math.max(1, state.photos.length + 1);
+      const cols = photoCount === 1 ? 1 : 2;
+      const maxWidth = cols === 1 ? 1120 : 680;
+      const maxHeight = isF4 ? (cols === 1 ? 460 : 360) : (cols === 1 ? 400 : 310);
+      return { maxWidth, maxHeight, quality: 0.85 };
+    }
+
+    function resizePhotoToSpec(dataUrl, mimeType, spec) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const ratio = Math.min(spec.maxWidth / img.width, spec.maxHeight / img.height, 1);
+            const targetW = Math.max(1, Math.round(img.width * ratio));
+            const targetH = Math.max(1, Math.round(img.height * ratio));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            const outputType = mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+            const resizedUrl = canvas.toDataURL(outputType, spec.quality);
+            resolve({ dataUrl: resizedUrl, type: outputType });
+          } catch (e) {
+            resolve({ dataUrl, type: mimeType });
+          }
+        };
+        img.onerror = () => resolve({ dataUrl, type: mimeType });
+        img.src = dataUrl;
+      });
+    }
+
+    function formatDateIndo(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
