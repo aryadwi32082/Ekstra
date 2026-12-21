@@ -801,6 +801,87 @@
       showToast('Master ekstrakurikuler dihapus.', 'info');
       syncMasterToSpreadsheet(true);
     }
+
+    function resetMasterForm() {
+      document.getElementById('masterEditId').value = '';
+      document.getElementById('masterNameInput').value = '';
+      document.getElementById('masterFormTitle').textContent = 'Tambah Jenis Ekstrakurikuler';
+      state.masterDraft = {
+        pembina: [{ nama: '', nip: '' }],
+        pelatih: [{ nama: '', nip: '' }]
+      };
+      renderMasterForm();
+    }
+
+    function renderMasterTable() {
+      const container = document.getElementById('masterTableContainer');
+      const countEl = document.getElementById('masterCount');
+      const query = String(document.getElementById('masterSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = state.master.filter(item => {
+        if (!query) return true;
+        const namaMatch = String(item.nama || '').toLowerCase().includes(query);
+        const pembinaMatch = (item.pembina || []).some(p =>
+          String(p.nama || '').toLowerCase().includes(query) || String(p.nip || '').toLowerCase().includes(query)
+        );
+        const pelatihMatch = (item.pelatih || []).some(p =>
+          String(p.nama || '').toLowerCase().includes(query) || String(p.nip || '').toLowerCase().includes(query)
+        );
+        return namaMatch || pembinaMatch || pelatihMatch;
+      });
+
+      if (countEl) countEl.textContent = String(filtered.length);
+      if (!container) return;
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs sm:text-sm text-slate-500">
+            Belum ada data Master Ekstrakurikuler yang cocok.
+          </div>
+        `;
+        return;
+      }
+
+      const formatList = (arr) => {
+        const list = (arr || []).filter(p => (p && p.nama) || (p && p.nip));
+        if (!list.length) return '<span class="text-slate-400">-</span>';
+        return list.map((p, idx) =>
+          `<div class="text-xs text-slate-700">${idx + 1}. ${escapeHtml(p.nama || '-')}${p.nip ? ` <span class="text-slate-500">(${escapeHtml(p.nip)})</span>` : ''}</div>`
+        ).join('');
+      };
+
+      container.innerHTML = filtered.map(item => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(item.nama)}</h4>
+              <p class="text-[11px] text-slate-500">
+                ${(item.pembina || []).filter(p => p.nama || p.nip).length} Pembina • ${(item.pelatih || []).filter(p => p.nama || p.nip).length} Pelatih
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="editMasterItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100">
+                Edit
+              </button>
+              <button type="button" onclick="deleteMasterItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">
+                Hapus
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-brand-800 mb-1">Pembina</p>
+              ${formatList(item.pembina)}
+            </div>
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Pelatih</p>
+              ${formatList(item.pelatih)}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
     async function syncMasterToSpreadsheet(silent = false) {
       if (state.isSyncingMaster) return;
       const url = state.backend.gasUrl || PERMANENT_GAS_URL;
